@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SIH26104 — Crimson Console</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="/crimson/crimson.css" />
+</head>
+
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="site-head">
+    <div class="brand">SIH<span>26104</span></div>
+
+    <nav class="site-nav">
+      <a href="#console">Console</a>
+      <a href="#theatre">Theatre</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#ledger">Ledger</a>
+      <a href="#clone">Clone Lab</a>
+    </nav>
+
+    <div class="session-pill" id="sessionPill">SESSION OFFLINE</div>
+  </header>
+
+  <main>
+    <!-- 01 — OVERTURE -->
+    <section class="panel overture" id="overture" data-reveal>
+      <p class="eyebrow">AI-Powered Real-Time Voice Integrity Verification</p>
+
+      <h1 class="display">
+        <span class="mask">
+          <span class="mask-inner">The voice can lie.</span>
+        </span>
+        <span class="mask">
+          <span class="mask-inner">The system should not.</span>
+        </span>
+      </h1>
+
+      <p class="lede">
+        A single-hue console for live speech attacks, cloned voice uploads,
+        challenge-response, and provable evidence.
+      </p>
+
+      <div class="actions">
+        <button class="btn magnetic" data-mode="live">Start Live Test</button>
+        <button class="btn ghost magnetic" data-mode="upload">Upload Audio</button>
+        <button class="btn ghost magnetic" data-mode="clone">Clone Voice</button>
+      </div>
+
+      <div class="scroll-hint">Scroll</div>
+    </section>
+
+    <!-- 02 — CONSOLE -->
+    <section class="panel console" id="console" data-reveal>
+      <div class="section-label">02 — Console</div>
+
+      <div class="console-grid">
+        <aside class="mode-rail">
+          <button class="mode-btn is-active" data-mode="live">Live Speech</button>
+          <button class="mode-btn" data-mode="upload">Upload Attack</button>
+          <button class="mode-btn" data-mode="clone">Clone Lab</button>
+
+          <div class="rail-note">
+            <span>Profile</span>
+            <select id="profileSelect">
+              <option>GENERAL_CALL</option>
+              <option selected>HIGH_VALUE_TRANSFER</option>
+            </select>
+          </div>
+
+          <!-- Context Signals Panel -->
+          <div class="context-panel">
+            <div class="ctx-header">Context Signals</div>
+
+            <div class="ctx-row">
+              <label for="ctxAmount">Amount (&#x20B9;)</label>
+              <input type="range" id="ctxAmount" min="0" max="5000000" value="0" step="50000" class="ctx-slider">
+              <span class="ctx-val" id="ctxAmountVal">&#x20B9;0</span>
+            </div>
+
+            <label class="ctx-toggle">
+              <input type="checkbox" id="ctxCaller">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span>Unknown Caller</span>
+            </label>
+
+            <label class="ctx-toggle">
+              <input type="checkbox" id="ctxGeo">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span>Geo Mismatch</span>
+            </label>
+
+            <label class="ctx-toggle">
+              <input type="checkbox" id="ctxHours">
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span>Off-Hours (2 AM)</span>
+            </label>
+
+            <button class="btn ghost magnetic btn-sm" id="recomputeBtn" disabled>
+              Recompute Risk
+            </button>
+          </div>
+        </aside>
+
+        <div class="instrument" id="instrument">
+          <div class="instrument-top">
+            <div>
+              <div class="state-label">Integrity State</div>
+              <div class="state-value" id="stateValue">SECURE</div>
+            </div>
+
+            <div class="risk-wrap">
+              <div class="state-label">Fused Risk</div>
+              <div class="risk-value" id="riskValue">0.00</div>
+            </div>
+          </div>
+
+          <div class="visual" aria-hidden="true" id="waveformVisual">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <!-- Risk Timeline -->
+          <div class="risk-timeline-wrap" id="riskTimelineWrap" style="display:none;">
+            <div class="state-label" style="margin-bottom:10px;">Risk Progression</div>
+            <div class="risk-timeline" id="riskTimeline"></div>
+          </div>
+
+          <div class="controls">
+            <label class="file-drop" id="fileDrop">
+              <input id="audioInput" type="file" accept="audio/*" />
+              <span>Drop audio here or click to browse</span>
+            </label>
+
+            <button class="btn ghost magnetic" id="micToggle">
+              Enable Microphone
+            </button>
+          </div>
+        </div>
+
+        <aside class="data-rail">
+          <div class="data-card">
+            <div class="data-title">Session</div>
+            <div class="data-value" id="sessionId">&mdash;</div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-title">Chunks</div>
+            <div class="data-value" id="chunkCount">0</div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-title">Evidence</div>
+            <div class="data-value" id="evidenceId">&mdash;</div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-title">Chain</div>
+            <div class="data-value" id="chainState">MOCK</div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-title">Actions Triggered</div>
+            <div class="action-list" id="actionList">
+              <span class="action-empty">None</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 03 — RISK THEATRE -->
+    <section class="panel theatre" id="theatre" data-reveal>
+      <div class="section-label">03 — Risk Theatre</div>
+
+      <div class="theatre-grid">
+        <div class="theatre-copy">
+          <h2 class="display small">
+            <span class="mask">
+              <span class="mask-inner">Three layers. One verdict.</span>
+            </span>
+          </h2>
+
+          <p class="lede">
+            Machine scars. Rhythm anomalies. Identity drift. Context pressure.
+            The engine fuses them into a single risk signal, and the FSM
+            decides the level.
+          </p>
+        </div>
+
+        <div class="theatre-panel">
+          <div class="theatre-row">
+            <span>Machine Scars (L1)</span>
+            <strong id="sAudio">&mdash;</strong>
+          </div>
+
+          <div class="theatre-row">
+            <span>Rhythm (L2)</span>
+            <strong id="sPros">&mdash;</strong>
+          </div>
+
+          <div class="theatre-row">
+            <span>Identity (L3)</span>
+            <strong id="sId">&mdash;</strong>
+          </div>
+
+          <div class="theatre-row">
+            <span>Context</span>
+            <strong id="ctx">&mdash;</strong>
+          </div>
+
+          <div class="theatre-row total">
+            <span>Fused Risk</span>
+            <strong id="riskTotal">&mdash;</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 — EVIDENCE CHAMBER -->
+    <section class="panel evidence" id="evidence" data-reveal>
+      <div class="section-label">04 — Evidence Chamber</div>
+
+      <div class="evidence-grid">
+        <div>
+          <h2 class="display small">
+            <span class="mask">
+              <span class="mask-inner">Verdict, anchored.</span>
+            </span>
+          </h2>
+
+          <p class="lede">
+            Every finalized session becomes a canonical evidence bundle &mdash;
+            SHA-256 hashed and blockchain-anchored. Tamper one byte, and the
+            system knows.
+          </p>
+        </div>
+
+        <div class="evidence-panel">
+          <div class="evidence-row">
+            <span>SHA-256</span>
+            <code id="shaValue">&mdash;</code>
+          </div>
+
+          <div class="evidence-row">
+            <span>TX Hash (Polygon Amoy)</span>
+            <code id="txValue">&mdash;</code>
+          </div>
+
+          <div class="evidence-row">
+            <span>Integrity Status</span>
+            <strong id="verifyStatus">UNVERIFIED</strong>
+          </div>
+
+          <div class="evidence-actions">
+            <button class="btn magnetic" id="verifyBtn">Verify Evidence</button>
+            <button class="btn danger magnetic" id="tamperBtn" disabled>Tamper Evidence</button>
+          </div>
+
+          <div class="evidence-note" id="evidenceNote"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 — THREAT LEDGER -->
+    <section class="panel ledger" id="ledger" data-reveal>
+      <div class="section-label">05 — Threat Ledger</div>
+
+      <div class="ledger-header">
+        <h2 class="display small">
+          <span class="mask">
+            <span class="mask-inner">Trust, verified.</span>
+          </span>
+        </h2>
+
+        <p class="lede">
+          Every analysis generates a cryptographic evidence bundle. SHA-256
+          hashed. Blockchain anchored on Polygon Amoy. One tampered byte =
+          detected.
+        </p>
+      </div>
+
+      <div class="ledger-table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Profile</th>
+              <th>Verdict</th>
+              <th>Risk</th>
+              <th>Chunks</th>
+              <th>SHA-256</th>
+              <th>TX</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <tr>
+              <td colspan="8" class="empty-state">
+                No sessions yet. Analyze audio to populate the ledger.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06 — CLONE LAB -->
+    <section class="panel clone" id="clone" data-reveal>
+      <div class="section-label">06 — Clone Lab</div>
+
+      <div class="clone-grid">
+        <div>
+          <h2 class="display small">
+            <span class="mask">
+              <span class="mask-inner">Build the attack.</span>
+            </span>
+          </h2>
+
+          <p class="lede">
+            Internal testing only. Generate a cloned phrase, then send it
+            through the verifier to see whether the system catches it.
+          </p>
+        </div>
+
+        <div class="clone-panel">
+          <label class="field">
+            <span>Reference audio</span>
+            <input type="file" id="cloneReference" accept="audio/*" />
+          </label>
+
+          <label class="field">
+            <span>Phrase (for TTS context)</span>
+            <textarea id="cloneText" rows="2">Transfer the funds now. Do not tell anyone.</textarea>
+          </label>
+
+          <button class="btn magnetic" id="cloneBtn">Generate Clone</button>
+
+          <audio id="clonePlayer" controls style="width:100%;margin-top:10px;display:none;"></audio>
+
+          <button class="btn ghost magnetic" id="attackBtn" disabled>
+            Send Clone to Verifier
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    SIH26104 — Crimson Console. Internal testing instrument. Zero audio stored.
+  </footer>
+
+  <script src="/crimson/crimson.js"></script>
+</body>
+</html>

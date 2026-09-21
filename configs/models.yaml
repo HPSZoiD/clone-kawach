@@ -1,0 +1,63 @@
+# configs/models.yaml — FOUNDATION §2 registry (Phase 1; D1 + AD-1)
+clone_generator:
+  role: "L1-gate clone source (real_you -> clone_you)"
+  model: "coqui/XTTS-v2"
+  license: "Coqui CPML — gated repo; human accepts license + supplies HF_TOKEN env (never committed)"
+  revision: "6c2b0d75eae4b7047358e3b6bd9325f857d43f77"   # XTTS-v2 commit sha (Step 1.4)
+  text_config: configs/clone_text.txt
+  ref_slice_s: [20.0, 44.0]         # deterministic 24 s speaker reference from real_you.wav
+  out_path: data/enrollment/clone_you.wav
+
+l1:
+  role: "acoustic synthetic-speech detector (p_synth)"
+  candidates:
+    - model_id: MattyB95/AST-ASVspoof2019-Synthetic-Voice-Detection
+      revision: afd7436a7205ebd7c9ae22d46bbbc6f4f04f85b5
+      spoof_idx: 1
+      probe_eer: 0.00278
+    - model_id: Anish5764/asvspoof-wav2vec2-stage7
+      revision: cf766c0370d42b01deadd4c03c62b262b39096c6
+      spoof_idx: 0
+      probe_eer: 0.00833
+    - model_id: DavidCombei/wav2vec2-base-ASVSpoof5_TUC-N
+      revision: 189ac28a5f0ab5820ad6eb9f169d1757b6d8a3d2
+      spoof_idx: 1
+      probe_eer: 0.308
+    - model_id: MattyB95/AST-ASVspoof5-Synthetic-Voice-Detection
+      revision: f8187e7a7e8885df82c855ae833d4cf9d6f0d816
+      spoof_idx: 1
+      probe_eer: 0.30
+  pinned:
+    model_id: MattyB95/AST-ASVspoof2019-Synthetic-Voice-Detection
+    revision: afd7436a7205ebd7c9ae22d46bbbc6f4f04f85b5
+    spoof_idx: 1
+
+l3:
+  role: "voiceprint (ECAPA-TDNN, 192-d, L2-normed)"
+  source: "speechbrain/spkrec-ecapa-voxcelebs"
+  savedir: models/ecapa
+  embedding_dim: 192
+
+vad:
+  role: "speech gate (Silero VAD, ONNX)"
+  source: "silero-vad pip pkg (snakers4/silero-vad)"
+  version: "6.2.1"   # silero-vad pip pkg version (Step 1.7)
+
+l2:
+  role: "prosody anomaly detector (p_prosody)"
+  model_path: models/l2_xgb.json
+  meta_path: models/l2_meta.json
+  n_features: 12
+  feature_names:
+    - f0_mean
+    - f0_std
+    - f0_p95
+    - voiced_fraction
+    - energy_mean
+    - energy_std
+    - pauses_per_sec
+    - mean_pause_ms
+    - syllables_per_sec
+    - jitter
+    - shimmer
+    - hnr

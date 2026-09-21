@@ -1,0 +1,88 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+.venv/
+.venv*/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Testing & Caches
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
+uv-cache/
+uv-python/
+CACHEDIR.TAG
+
+# Heavy ML Models & Weights (download on demand via configs/models.yaml)
+models/ecapa/
+models/l1_finetuned/
+models/*.safetensors
+models/*.bin
+models/*.pt
+models/*.onnx
+models/silero_vad.jit
+voice-studio/
+
+# Audio Data & Dataset directories
+data/*
+!data/README.md
+live_test_set/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+
+# Local runtime storage, databases, and logs
+local_storage/
+*.db
+*.sqlite
+*.sqlite3
+sih_voice_local.db
+*.log
+reports/*.log
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,37 @@
+# Phase 1.F-extended v2 — feature-cache design (after INCIDENT-2). All hparams here (rule 0.3).
+phase1f:
+  seed: 42
+  data:
+    core_bona: 1500            # stratified from train split (class balance 1:2 for chunk FA fix)
+    core_spoof: 3000
+    crops: make_chunks         # production chunker (deterministic, zero-pad at end)
+    variants: [clean, narrowband_v1]   # AD-1: narrowband on BOTH classes, structural p=0.5
+    # consumed by 1.F.2/1.F.3 (data on disk; kept for provenance):
+    n_clones: 150
+    n_channel_bona: 200
+    n_channel_holdout: 20
+    n_channel_spoof: 50
+    n_channel_clone: 100
+  oversample:
+    core: 1
+    channel_bona: 8
+    channel_spoof: 5
+    clone: 6
+    channel_clone: 5
+  train:
+    lr: 2.0e-5
+    epochs: 4
+    batch: 4                   # OOM contingency: 8 -> 4 belt-and-suspenders [INCIDENT-3: VRAM spill from alloc burst at step 1 + dev-eval batch-64 spike]
+    warmup_steps: 100
+    weight_decay: 0.01
+    grad_clip: 1.0
+    amp: bf16
+    patience_epochs: 2
+  eval:
+    dev_subsample: 1000
+    dev_seed: 42
+  paths:
+    out_dir: models/l1_finetuned
+    channel_dir: data/channel
+    clone_dir: data/channel/clone_train
+    cache_dir: data/cache

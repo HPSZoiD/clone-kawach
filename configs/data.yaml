@@ -1,0 +1,27 @@
+# FOUNDATION v1.1 — Phase 0 data config. Thresholds live here (rule §0.3).
+data:
+  sample_rate: 16000
+  max_duration_s: 30.0
+
+asvspoof:
+  root: data/asvspoof2019
+  splits:
+    # Official ASVspoof2019 LA CM protocol counts (ground truth: protocol files in the
+    # official LA.zip; planner-adjudicated 2026-09-02 — see docs/GATES.md GATE-P0-B).
+    train: {expected_total: 25380, expected_bona: 2580, expected_spoof: 22800}
+    dev:   {expected_total: 24844, expected_bona: 2548, expected_spoof: 22296}
+    eval:  {expected_total: 71237, expected_bona: 7355, expected_spoof: 63882}
+  # GUARD: eval total > 200,000 == ASVspoof2021 signature -> loader hard-stops. Never the gate dataset.
+
+enrollment:
+  out_path: data/enrollment/real_you.wav
+  device_sr: 48000
+  min_duration_s: 60.0
+  rms_dbfs_min: -45.0       # D5 PROVISIONAL (human, 2026-09-03): laptop mic gain low; target -30.0 — revisit at Phase-1 live-meter bring-up or before Phase-2 recordings
+  rms_dbfs_max: -12.0
+  peak_dbfs_max: -3.0
+  min_speech_fraction: 0.5
+  silence_top_db: 40
+  snr_min: 20.0             # quality gate (level-independent): p75-p5 frame dB — scripts/enrollment_quality.py
+  rms_target_dbfs: -23.0    # documented --fix gain target
+  peak_ceiling_dbfs: -4.0   # gain headroom ceiling

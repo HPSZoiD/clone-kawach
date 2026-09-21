@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Crimson - Real-Time AI Call Verification Engine</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<style>
+    :root {
+      --bg-cream: #E7E3DC;
+      --bg-card: #0B0C0E;
+      --text-orange: #EA580C;
+    }
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #E7E3DC;
+      color: #1a1a1a;
+      background-image: 
+        radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.05) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+    .font-sans-ui {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .hud-box {
+      background: #0B0C0E;
+      color: #D1D5DB;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hud-box:hover {
+      border-color: rgba(234, 88, 12, 0.3);
+      box-shadow: 0 14px 30px -4px rgba(234, 88, 12, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      transform: translateY(-2px);
+    }
+    .phone-shadow {
+      box-shadow: 
+        0 30px 60px -15px rgba(40, 30, 20, 0.28),
+        0 0 0 12px #18191B,
+        0 0 0 14px #2D3035,
+        0 25px 45px rgba(0, 0, 0, 0.35);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes electron-flow-right {
+      0% { left: 0%; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: 100%; opacity: 0; }
+    }
+    @keyframes electron-flow-left {
+      0% { right: 0%; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { right: 100%; opacity: 0; }
+    }
+    .electron-dot-right {
+      position: absolute;
+      top: -2px;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: #ff7a1a;
+      box-shadow: 0 0 8px #ff7a1a;
+      animation: electron-flow-right 1.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .electron-dot-left {
+      position: absolute;
+      top: -2px;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: #ff7a1a;
+      box-shadow: 0 0 8px #ff7a1a;
+      animation: electron-flow-left 1.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .eq-bar {
+      transition: height 0.2s ease, background-color 0.3s ease;
+    }
+    @keyframes avatar-beacon {
+      0% { transform: scale(1); opacity: 0.8; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .beacon-ring {
+      animation: avatar-beacon 2s infinite cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .beacon-ring-fast {
+      animation: avatar-beacon 1.1s infinite cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .crt-overlay {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.02) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+    .tactile-btn {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tactile-btn:active {
+      transform: scale(0.96) translateY(1px);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen relative flex flex-col justify-between overflow-x-hidden p-4 md:p-8 select-none">
+<div class="fixed inset-0 crt-overlay pointer-events-none z-0"></div>
+<div class="fixed top-6 left-8 text-[11px] leading-tight tracking-wider uppercase text-neutral-600 font-medium z-10 hidden lg:block">
+<div class="flex items-center space-x-2 text-orange-600 mb-1">
+<svg class="animate-pulse" fill="currentColor" height="14" viewbox="0 0 24 24" width="14">
+<path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"></path>
+</svg>
+<span class="tracking-widest font-bold">CRIMSON GUARD</span>
+</div>
+<div class="text-neutral-500 font-mono">REAL CALLS.</div>
+<div class="text-neutral-500 font-mono">REAL PEOPLE.</div>
+<div class="text-neutral-800 font-semibold font-mono">NO MORE AI.</div>
+</div>
+<div class="fixed top-6 right-8 text-[11px] text-right leading-tight tracking-widest uppercase font-mono text-neutral-600 z-10 hidden lg:block">
+<div class="text-neutral-400">IDENTIFY</div>
+<div class="text-neutral-500">VERIFY</div>
+<div class="text-neutral-900 font-bold border-b border-neutral-400 pb-0.5">CONNECT</div>
+<div class="mt-2 text-[10px] text-neutral-500 flex items-center justify-end space-x-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-[0_0_8px_#10b981] animate-pulse" id="backendPingDot"></span>
+<span id="backendStatus">NODE: —</span>
+</div>
+</div>
+<header class="w-full max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4 mb-4 z-20 relative">
+<div class="flex items-center space-x-3 bg-[#ded9cf]/90 backdrop-blur-md px-3.5 py-1.5 rounded-lg border border-neutral-300 shadow-sm transition-all hover:border-neutral-400">
+<span class="text-[11px] font-bold text-neutral-700 tracking-wider">PROFILE:</span>
+<select class="bg-white/95 border border-neutral-300 text-xs font-mono font-medium rounded px-2.5 py-1 text-neutral-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer transition" id="profileSelect" onchange="updateProfile()">
+<option value="GENERAL_CALL">GENERAL_CALL (Auto-block: Off)</option>
+<option value="HIGH_VALUE_TRANSFER">HIGH_VALUE_TRANSFER (Auto-block: On)</option>
+</select>
+<span class="text-[10px] text-neutral-500 hidden sm:inline">| Weight: L1(10%) L2(60%) L3(0%) CTX(30%)</span>
+</div>
+<div class="flex items-center space-x-2.5">
+<button class="tactile-btn px-3 py-1.5 text-xs font-mono bg-[#ded9cf] hover:bg-neutral-200 border border-neutral-300 rounded text-neutral-700 transition flex items-center gap-1.5 shadow-sm hover:shadow" onclick="openConfigModal()">
+<svg class="w-3.5 h-3.5 text-orange-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>Risk Context</span>
+</button>
+<button class="tactile-btn px-3 py-1.5 text-xs font-mono bg-neutral-800 hover:bg-neutral-900 text-white rounded transition shadow-sm flex items-center gap-1.5" id="tamperBtn" onclick="simulateTamper()">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+<span>Test Tamper</span>
+</button>
+<button class="tactile-btn px-3.5 py-1.5 text-xs font-mono bg-orange-600 hover:bg-orange-700 text-white rounded transition shadow-sm font-semibold flex items-center gap-1.5" id="newSessionBtn" onclick="resetFlow(true)">
+<svg class="w-3.5 h-3.5 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>New Session</span>
+</button>
+</div>
+</header>
+<div class="fixed top-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-500 -translate-y-16 opacity-0 pointer-events-none max-w-lg w-full px-4" id="tamperBanner">
+<div class="bg-red-950/95 border-2 border-red-500 text-red-100 p-4 rounded-xl shadow-2xl backdrop-blur-md flex items-start space-x-3">
+<div class="p-1 bg-red-600 rounded-lg shrink-0 mt-0.5 animate-bounce">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewbox="0 0 20 20"><path clip-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" fill-rule="evenodd"></path></svg>
+</div>
+<div class="flex-1 text-xs font-mono">
+<div class="font-bold text-red-200 tracking-wide">SECURITY ALERT: TELEMETRY TAMPER DETECTED</div>
+<div class="text-red-300/90 mt-1">Stored SHA-256 does not match Polygon Amoy anchor! Zero-knowledge attestation failed.</div>
+<div class="mt-2 text-[10px] text-red-400 bg-black/40 px-2 py-1 rounded border border-red-900/60 font-mono">CHAIN_STATUS: REVOKED (0xTamperedMismatch)</div>
+</div>
+<button class="text-red-400 hover:text-white text-lg font-mono" onclick="dismissTamperBanner()">×</button>
+</div>
+</div>
+<main class="w-full max-w-7xl mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto py-2 relative z-10">
+<div class="lg:col-span-3 flex flex-col space-y-6 order-2 lg:order-1">
+<div class="hud-box rounded-xl p-4 relative cursor-default group" id="hudCardL1">
+<div class="hidden lg:block absolute -right-6 top-1/2 w-6 h-[1.5px] bg-orange-500/80 overflow-hidden">
+<div class="electron-dot-right"></div>
+<div class="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_6px_#f97316]"></div>
+</div>
+<div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
+<div class="flex items-center space-x-1.5">
+<span class="text-orange-500 text-xs font-bold">&gt;_</span>
+<span class="text-[11px] font-semibold tracking-wider text-neutral-300">CALL ANALYSIS</span>
+</div>
+<span class="text-orange-500 font-bold text-xs bg-orange-950/60 px-1.5 py-0.5 rounded border border-orange-800/60">L1</span>
+</div>
+<div class="space-y-2 text-xs font-mono text-neutral-400">
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Voice Pattern</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l1_pattern">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Background Noise</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l1_noise">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Speech Rhythm</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l1_rhythm">—</span>
+</div>
+<div class="flex justify-between items-center pt-1 border-t border-neutral-800/60">
+<span class="text-neutral-400">&gt; Confidence</span>
+<span class="text-neutral-500 font-bold transition-all duration-300" id="l1_conf">—</span>
+</div>
+<div class="flex justify-between items-center text-[10px] text-neutral-400">
+<span>&gt; L1 Spoof Prob (s_audio)</span>
+<span class="text-neutral-500 font-mono transition-colors duration-300" id="l1_s_audio">—</span>
+</div>
+</div>
+<div class="mt-3.5 pt-2 border-t border-neutral-900 flex items-end justify-between gap-1 h-6 px-1" id="l1_waveform">
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+<div class="w-1 bg-neutral-700/70 rounded-full eq-bar" style="height:4px"></div>
+</div>
+</div>
+<div class="hud-box rounded-xl p-4 relative cursor-default group" id="hudCardL3">
+<div class="hidden lg:block absolute -right-6 top-1/2 w-6 h-[1.5px] bg-orange-500/80 overflow-hidden">
+<div class="electron-dot-right"></div>
+<div class="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_6px_#f97316]"></div>
+</div>
+<div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
+<div class="flex items-center space-x-1.5">
+<span class="text-orange-500 text-xs font-bold">&gt;_</span>
+<span class="text-[11px] font-semibold tracking-wider text-neutral-300">FINAL VERDICT</span>
+</div>
+<span class="text-orange-500 font-bold text-xs bg-orange-950/60 px-1.5 py-0.5 rounded border border-orange-800/60">L3</span>
+</div>
+<div class="space-y-2 text-xs font-mono text-neutral-400">
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Status</span>
+<span class="text-neutral-500 font-bold transition-colors duration-300" id="l3_status">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Risk</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l3_risk">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Proceed</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l3_proceed">—</span>
+</div>
+<div class="flex justify-between items-center pt-1 border-t border-neutral-800/60 text-[10px]">
+<span class="text-neutral-400">&gt; Voiceprint (s_id)</span>
+<span class="text-neutral-500 transition-colors duration-300" id="l3_voiceprint">—</span>
+</div>
+</div>
+<div class="mt-3 flex items-center justify-between text-[10px] text-neutral-400 bg-black/50 p-2 rounded border border-neutral-800 hover:border-orange-500/50 transition">
+<span class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-neutral-600" id="evidenceStatusDot"></span>
+<span>EVIDENCE BUNDLE:</span>
+</span>
+<span class="text-neutral-500 font-mono tracking-wider hover:text-orange-300 cursor-pointer" id="evidenceShortHash" onclick="copyHash()">—</span>
+</div>
+</div>
+</div>
+<div class="lg:col-span-6 flex flex-col items-center justify-center relative order-1 lg:order-2 py-4">
+<div class="w-[340px] sm:w-[370px] h-[720px] bg-[#000] rounded-[52px] phone-shadow relative overflow-hidden border-[4px] border-[#222]" id="phoneFrame">
+<div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-5 bg-black rounded-full z-40 flex items-center justify-center space-x-2">
+<div class="w-2.5 h-2.5 rounded-full bg-[#111] border border-neutral-800"></div>
+<div class="w-2 h-2 rounded-full bg-[#0d1627] flex items-center justify-center">
+<span class="w-1 h-1 rounded-full bg-emerald-500/70" id="camLed"></span>
+</div>
+</div>
+<div class="w-full h-full bg-[#EDE8E0] text-neutral-900 flex flex-col justify-between pt-10 pb-7 px-6 relative overflow-hidden font-sans-ui selection:bg-orange-200">
+<div class="absolute inset-0 opacity-[0.035] pointer-events-none bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:16px_16px]"></div>
+<div class="w-full flex justify-between items-center text-[12px] font-semibold text-neutral-800 px-2 tracking-tight z-20">
+<span id="phoneClock">--:--</span>
+<div class="flex items-center space-x-1.5 text-neutral-800">
+<svg class="w-3.5 h-3.5" fill="currentColor" viewbox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 21l3.52-.61C9.28 20.73 10.6 21 12 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 16.5c-1.35 0-2.61-.38-3.69-1.04l-.26-.16-2.12.37.37-2.07-.17-.28C5.43 15.24 5 13.68 5 12c0-3.86 3.14-7 7-7s7 3.14 7 7-3.14 7-7 7z"></path></svg>
+<svg class="w-3.5 h-3.5" fill="currentColor" viewbox="0 0 24 24"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4zm0 3.5c3.27 0 6.27 1.25 8.54 3.32L12 19.38 3.46 10.82C5.73 8.75 8.73 7.5 12 7.5z"></path></svg>
+<div class="w-5 h-2.5 border border-neutral-800 rounded-sm p-0.5 flex items-center">
+<div class="h-full w-3/4 bg-neutral-800 rounded-2xs"></div>
+</div>
+</div>
+</div>
+<div class="flex-1 flex flex-col justify-between py-4 z-10 transition-all duration-400 ease-out" id="preCallState">
+<div class="text-center mt-3">
+<div class="w-16 h-16 rounded-full bg-neutral-200/90 border border-neutral-300 flex items-center justify-center mx-auto mb-3 shadow-inner group transition-transform hover:scale-105">
+<svg class="w-8 h-8 text-neutral-700" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+</div>
+<h2 class="text-xl font-bold text-neutral-900 tracking-tight">Audio Verification</h2>
+<p class="text-xs text-neutral-500 mt-1 max-w-[240px] mx-auto">Upload an incoming stream or record live voice to detect generative synthesis</p>
+</div>
+<div class="space-y-3 my-auto">
+<label class="tactile-btn block p-4 bg-white/85 hover:bg-white border border-neutral-300 hover:border-orange-500 rounded-2xl cursor-pointer shadow-sm group">
+<input accept="audio/*,.wav" class="hidden" id="audioFileInput" onchange="handleAudioUpload(event)" type="file"/>
+<div class="flex items-center space-x-3.5">
+<div class="w-10 h-10 rounded-xl bg-orange-100 group-hover:bg-orange-500 group-hover:text-white text-orange-600 flex items-center justify-center transition-all duration-200 shadow-sm">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+<div class="text-left flex-1">
+<div class="text-sm font-semibold text-neutral-900 group-hover:text-orange-700 transition-colors">Upload WAV File</div>
+<div class="text-[11px] text-neutral-500">Analyze pre-recorded call payload</div>
+</div>
+</div>
+</label>
+<div class="tactile-btn p-4 bg-white/85 hover:bg-white border border-neutral-300 hover:border-red-500 rounded-2xl cursor-pointer shadow-sm group" onclick="startLiveRecording()">
+<div class="flex items-center space-x-3.5">
+<div class="w-10 h-10 rounded-xl bg-red-100 group-hover:bg-red-500 group-hover:text-white text-red-600 flex items-center justify-center transition-all duration-200 shadow-sm">
+<div class="w-3.5 h-3.5 rounded-full bg-current animate-pulse"></div>
+</div>
+<div class="text-left flex-1">
+<div class="text-sm font-semibold text-neutral-900 group-hover:text-red-700 transition-colors">Record Live Call</div>
+<div class="text-[11px] text-neutral-500">Mic capture, then analyze</div>
+</div>
+<span class="text-[10px] font-mono font-bold bg-neutral-100 px-2 py-0.5 rounded text-neutral-600 group-hover:bg-red-100 group-hover:text-red-700 transition-colors">MIC</span>
+</div>
+</div>
+</div>
+<div class="text-center text-[10px] text-neutral-500 font-mono tracking-wide">
+              AST L1 + Prosody L2 + ECAPA L3 Engine
+            </div>
+</div>
+<div class="hidden flex-1 flex flex-col justify-between py-3 z-10 transition-all duration-400 ease-out" id="activeCallState">
+<div class="flex flex-col items-center mt-4">
+<div class="relative mb-3 flex items-center justify-center">
+<div class="absolute w-24 h-24 rounded-full bg-transparent pointer-events-none" id="avatarHalo"></div>
+<div class="absolute w-28 h-28 rounded-full bg-transparent pointer-events-none" id="avatarHalo2" style="animation-delay: 0.5s;"></div>
+<div class="w-20 h-20 rounded-full bg-[#18191B] flex items-center justify-center text-white shadow-lg border-2 border-neutral-300 relative z-10">
+<svg class="w-9 h-9 text-neutral-300" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
+</svg>
+</div>
+</div>
+<h1 class="text-2xl font-bold text-neutral-900 tracking-tight" id="callerName">Unknown Caller</h1>
+<div class="text-xs font-mono text-neutral-600 mt-0.5" id="callerNumber">—</div>
+<div class="text-xs font-mono text-neutral-500 mt-1 font-semibold" id="callDuration">00:00</div>
+<div class="mt-3 flex items-center space-x-2 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-neutral-300 shadow-sm transition-all duration-300" id="riskPill">
+<div class="flex items-center space-x-1.5" id="pillDots">
+<span class="w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300" id="pillGreen"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300" id="pillYellow"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300" id="pillRed"></span>
+</div>
+<span class="text-xs font-semibold text-neutral-500" id="riskVerdictText">AWAITING STREAM</span>
+<button class="w-3.5 h-3.5 rounded-full text-neutral-400 hover:text-neutral-700 flex items-center justify-center text-[10px] border border-neutral-400 font-serif" onclick="toggleInfoModal()">i</button>
+</div>
+<div class="hidden mt-3 w-full bg-red-500/10 border border-red-500/60 rounded-xl p-2.5 text-center transition-all animate-pulse" id="challengeAlertBanner">
+<div class="text-[11px] font-bold text-red-900 flex items-center justify-center gap-1">
+<span>⚠️ ALERT: SYNTHETIC VOICE MODEL DETECTED</span>
+</div>
+<div class="text-[10px] text-red-800 mt-0.5">Step-Up Auth Required. Ask caller for nonce.</div>
+<button class="mt-1.5 px-2.5 py-1 text-[10px] font-mono font-bold bg-red-600 hover:bg-red-700 text-white rounded shadow transition tactile-btn" onclick="sendQuickChallenge()">
+                  Challenge Nonce: <span id="challengeNonceVal">—</span>
+</button>
+</div>
+</div>
+<div class="w-full pb-2">
+<div class="flex justify-around items-center px-4 mb-5">
+<button class="tactile-btn flex flex-col items-center group" onclick="toggleMute()">
+<div class="w-13 h-13 p-3.5 rounded-full bg-[#18191B] text-white flex items-center justify-center shadow-lg transition duration-200" id="muteBtn">
+<svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24">
+<path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"></path>
+</svg>
+</div>
+<span class="text-[11px] font-medium text-neutral-700 mt-1.5" id="muteLabel">Mute</span>
+</button>
+<button class="tactile-btn flex flex-col items-center group" onclick="sendQuickChallenge()">
+<div class="w-13 h-13 p-3.5 rounded-full bg-[#18191B] text-white flex items-center justify-center shadow-lg transition duration-200">
+<svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24">
+<path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"></path>
+</svg>
+</div>
+<span class="text-[11px] font-medium text-neutral-700 mt-1.5">Challenge</span>
+</button>
+</div>
+<div class="flex flex-col items-center">
+<button class="tactile-btn w-16 h-16 rounded-full bg-[#F05537] hover:bg-[#E04629] text-white flex items-center justify-center shadow-xl transition-all" id="endCallButton" onclick="endCall()">
+<svg class="w-8 h-8 rotate-[135deg]" fill="currentColor" viewbox="0 0 24 24">
+<path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.977.977 0 00-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"></path>
+</svg>
+</button>
+<button class="text-xs font-semibold text-neutral-800 hover:text-neutral-900 mt-2 transition" onclick="endCall()">
+<span id="callButtonLabel">End Call / New Stream</span>
+</button>
+</div>
+</div>
+</div>
+<div class="w-32 h-1 bg-neutral-900 rounded-full mx-auto mb-1 opacity-70 z-10"></div>
+</div>
+</div>
+</div>
+<div class="lg:col-span-3 flex flex-col space-y-6 order-3">
+<div class="hud-box rounded-xl p-4 relative cursor-default group" id="hudCardL2">
+<div class="hidden lg:block absolute -left-6 top-1/2 w-6 h-[1.5px] bg-orange-500/80 overflow-hidden">
+<div class="electron-dot-left"></div>
+<div class="absolute -left-1 -top-1 w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_6px_#f97316]"></div>
+</div>
+<div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
+<div class="flex items-center space-x-1.5">
+<span class="text-orange-500 text-xs font-bold">&gt;_</span>
+<span class="text-[11px] font-semibold tracking-wider text-neutral-300">AI DETECTION</span>
+</div>
+<span class="text-orange-500 font-bold text-xs bg-orange-950/60 px-1.5 py-0.5 rounded border border-orange-800/60">L2</span>
+</div>
+<div class="space-y-2 text-xs font-mono text-neutral-400">
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Voice Model</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l2_model">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Response Pattern</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l2_prosody">—</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-neutral-400">&gt; Latency</span>
+<span class="text-neutral-500 font-medium transition-colors duration-300" id="l2_latency">—</span>
+</div>
+<div class="flex justify-between items-center pt-1 border-t border-neutral-800/60">
+<span class="text-neutral-400">&gt; Confidence</span>
+<span class="text-neutral-500 font-bold transition-all duration-300" id="l2_conf">—</span>
+</div>
+<div class="flex justify-between items-center text-[10px] text-neutral-400">
+<span>&gt; Prosody Anomaly (s_pros)</span>
+<span class="text-neutral-500 font-mono transition-colors duration-300" id="l2_s_pros">—</span>
+</div>
+</div>
+</div>
+<div class="bg-[#DFDACF] border border-neutral-300 rounded-xl p-4 shadow-sm transition hover:border-neutral-400">
+<div class="flex items-center space-x-4">
+<div class="flex items-center space-x-1.5">
+<span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-sm"></span>
+<span class="w-3 h-3 rounded-full bg-amber-500 inline-block shadow-sm"></span>
+<span class="w-3 h-3 rounded-full bg-red-600 inline-block shadow-sm"></span>
+</div>
+<div class="text-[10px] font-mono leading-tight space-y-1 text-neutral-700 font-semibold">
+<div><span class="text-emerald-700 font-bold">GREEN</span> = HUMAN</div>
+<div><span class="text-amber-700 font-bold">YELLOW</span> = UNCERTAIN</div>
+<div><span class="text-red-700 font-bold">RED</span> = AI DETECTED</div>
+</div>
+</div>
+</div>
+<div class="hud-box rounded-xl p-3.5 text-xs font-mono">
+<div class="flex items-center justify-between text-[11px] text-neutral-400 pb-2 mb-2 border-b border-neutral-800">
+<span class="font-bold text-neutral-200 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-ping"></span>
+<span>STREAM CHUNKS (/ws)</span>
+</span>
+<span class="text-orange-400 font-bold font-mono" id="chunkCounter">0 PKTS</span>
+</div>
+<div class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll text-[10px] text-neutral-400 font-mono" id="chunkFeed">
+<div class="text-neutral-500 italic">Standby. Awaiting stream start...</div>
+</div>
+</div>
+</div>
+</main>
+<footer class="w-full max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center text-[10px] font-mono text-neutral-600 pt-4 pb-2 border-t border-neutral-300/80 z-10">
+<div class="flex items-center space-x-2">
+<svg class="text-orange-600" fill="currentColor" height="12" viewbox="0 0 24 24" width="12">
+<path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"></path>
+</svg>
+<span class="tracking-widest font-bold text-neutral-700">SMARTER COMMUNICATIONS</span>
+</div>
+<div class="flex items-center space-x-6 mt-2 sm:mt-0 text-neutral-500">
+<span>POLYGON AMOY ANCHOR: <span class="text-neutral-500 font-bold px-1.5 py-0.5 rounded bg-neutral-200/80" id="txHashDisplay">—</span></span>
+<span class="border-l border-neutral-400 pl-4 tracking-wider">BUILT FOR A SAFER TOMORROW</span>
+</div>
+</footer>
+<div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 transition-opacity duration-300" id="configModal">
+<div class="hud-box max-w-md w-full rounded-2xl p-6 border border-neutral-700 shadow-2xl transform transition-transform">
+<div class="flex items-center justify-between pb-3 border-b border-neutral-800">
+<h3 class="text-xs font-bold text-neutral-100 flex items-center gap-2 font-mono">
+<span class="text-orange-500">&gt;_</span> CONTEXT RISK PARAMS (POST /crimson/recompute)
+        </h3>
+<button class="text-neutral-400 hover:text-white text-lg" onclick="closeConfigModal()">×</button>
+</div>
+<div class="space-y-4 py-4 text-xs font-mono">
+<div>
+<div class="flex justify-between text-neutral-300 mb-1">
+<span>Transfer Amount</span>
+<span class="text-orange-400 font-bold" id="amountDisplay">₹ 50,000</span>
+</div>
+<input class="w-full accent-orange-500 cursor-pointer" id="contextAmountSlider" max="250000" min="1000" oninput="updateAmountDisplay(this.value)" step="5000" type="range" value="50000"/>
+<div class="flex justify-between text-[9px] text-neutral-500 mt-0.5">
+<span>₹ 1,000</span>
+<span>₹ 100,000</span>
+<span>₹ 250,000+</span>
+</div>
+</div>
+<div class="space-y-2.5 pt-2 border-t border-neutral-800/80">
+<label class="flex items-center justify-between p-2 rounded bg-neutral-900/60 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition">
+<span class="text-neutral-300">Unknown Caller ID</span>
+<input class="accent-orange-500 w-4 h-4 rounded" id="contextUnknownCaller" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-2 rounded bg-neutral-900/60 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition">
+<span class="text-neutral-300">Geo Mismatch (Caller vs Profile Location)</span>
+<input class="accent-orange-500 w-4 h-4 rounded" id="contextGeoMismatch" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-2 rounded bg-neutral-900/60 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition">
+<span class="text-neutral-300">Off-Hours Call (Outside 9 AM - 7 PM)</span>
+<input class="accent-orange-500 w-4 h-4 rounded" id="contextOffHours" type="checkbox"/>
+</label>
+</div>
+</div>
+<div class="flex justify-end space-x-3 pt-3 border-t border-neutral-800">
+<button class="tactile-btn px-3 py-1.5 rounded text-neutral-400 hover:text-white text-xs font-mono" onclick="closeConfigModal()">Cancel</button>
+<button class="tactile-btn px-4 py-1.5 rounded bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs font-mono shadow" onclick="saveAndRecompute()">Update Context</button>
+</div>
+</div>
+</div>
+
+<script>
+    const API_URL = window.location.origin;
+
+    const NEUTRAL_MED = "text-neutral-500 font-medium transition-colors duration-300";
+    const NEUTRAL_BOLD = "text-neutral-500 font-bold transition-colors duration-300";
+    const NEUTRAL_SM = "text-neutral-500 transition-colors duration-300";
+    const NEUTRAL_MONO = "text-neutral-500 font-mono transition-colors duration-300";
+
+    const state = {
+      sessionId: null, evidenceId: null, profile: "GENERAL_CALL", status: "IDLE",
+      packetCount: 0, timerInterval: null, playbackInterval: null, waveformInterval: null,
+      waveColor: "#ea580c", seconds: 0, isMuted: false, txHash: null, sha256: null,
+      mediaStream: null, audioContext: null, audioProcessor: null, ws: null,
+      context: { amount: 50000, unknown_caller: false, geo_mismatch: false, off_hours: false }
+    };
+
+    function setTxt(id, txt) { const el = document.getElementById(id); if (el) el.innerText = txt; }
+    function setCls(id, cls) { const el = document.getElementById(id); if (el) el.className = cls; }
+
+    function shortHash(h, head, tail) {
+      if (!h) return "\u2014";
+      if (h.length <= head + tail + 3) return h;
+      return h.substring(0, head) + "..." + h.substring(h.length - tail);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      setTxt('phoneClock', `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function blankHud() {
+      setTxt('l1_pattern', '\u2014'); setCls('l1_pattern', NEUTRAL_MED);
+      setTxt('l1_noise', '\u2014');   setCls('l1_noise', NEUTRAL_MED);
+      setTxt('l1_rhythm', '\u2014');  setCls('l1_rhythm', NEUTRAL_MED);
+      setTxt('l1_conf', '\u2014');    setCls('l1_conf', NEUTRAL_BOLD);
+      setTxt('l1_s_audio', '\u2014'); setCls('l1_s_audio', NEUTRAL_MONO);
+
+      setTxt('l2_model', '\u2014');   setCls('l2_model', NEUTRAL_MED);
+      setTxt('l2_prosody', '\u2014'); setCls('l2_prosody', NEUTRAL_MED);
+      setTxt('l2_latency', '\u2014'); setCls('l2_latency', NEUTRAL_MED);
+      setTxt('l2_conf', '\u2014');    setCls('l2_conf', NEUTRAL_BOLD);
+      setTxt('l2_s_pros', '\u2014');  setCls('l2_s_pros', NEUTRAL_MONO);
+
+      setTxt('l3_status', '\u2014');  setCls('l3_status', NEUTRAL_BOLD);
+      setTxt('l3_risk', '\u2014');    setCls('l3_risk', NEUTRAL_MED);
+      setTxt('l3_proceed', '\u2014'); setCls('l3_proceed', NEUTRAL_MED);
+      setTxt('l3_voiceprint', '\u2014'); setCls('l3_voiceprint', NEUTRAL_SM);
+
+      setTxt('evidenceShortHash', shortHash(state.sha256, 6, 4));
+      setCls('evidenceShortHash', state.sha256 ? "text-orange-400/90 font-mono tracking-wider hover:text-orange-300 cursor-pointer" : "text-neutral-500 font-mono tracking-wider cursor-pointer");
+      setCls('evidenceStatusDot', state.sha256 ? "w-1.5 h-1.5 rounded-full bg-emerald-500" : "w-1.5 h-1.5 rounded-full bg-neutral-600");
+
+      setTxt('txHashDisplay', state.txHash ? shortHash(state.txHash, 10, 4) : '\u2014');
+      setCls('txHashDisplay', state.txHash ? "text-neutral-800 font-bold px-1.5 py-0.5 rounded bg-neutral-200/80" : "text-neutral-500 font-bold px-1.5 py-0.5 rounded bg-neutral-200/80");
+
+      setTxt('riskVerdictText', 'AWAITING STREAM');
+      setCls('riskVerdictText', "text-xs font-semibold text-neutral-500");
+      setCls('pillGreen', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+      setCls('pillYellow', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+      setCls('pillRed', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+      setCls('riskPill', "mt-3 flex items-center space-x-2 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-neutral-300 shadow-sm transition-all duration-300");
+      setCls('avatarHalo', "absolute w-24 h-24 rounded-full bg-transparent pointer-events-none");
+      setCls('avatarHalo2', "absolute w-28 h-28 rounded-full bg-transparent pointer-events-none");
+
+      setTxt('chunkCounter', '0 PKTS');
+      setTxt('callDuration', '00:00');
+      setTxt('callerName', 'Unknown Caller');
+      setTxt('callerNumber', '\u2014');
+      document.getElementById('challengeAlertBanner').classList.add('hidden');
+      setTxt('challengeNonceVal', '\u2014');
+      stopWaveform(true);
+    }
+
+    function startWaveform() {
+      stopWaveform(false);
+      const bars = document.querySelectorAll('#l1_waveform .eq-bar');
+      state.waveformInterval = setInterval(() => {
+        bars.forEach(bar => {
+          bar.style.height = Math.floor(4 + Math.random() * 16) + 'px';
+          bar.style.backgroundColor = state.waveColor;
+        });
+      }, 120);
+    }
+
+    function stopWaveform(flat) {
+      clearInterval(state.waveformInterval); state.waveformInterval = null;
+      if (flat) {
+        document.querySelectorAll('#l1_waveform .eq-bar').forEach(bar => {
+          bar.style.height = '4px'; bar.style.backgroundColor = '';
+          bar.className = "w-1 bg-neutral-700/70 rounded-full eq-bar";
+        });
+      }
+    }
+
+    function updateProfile() { state.profile = document.getElementById('profileSelect').value; addFeedItem(`PROFILE SWITCHED: ${state.profile}`); }
+    function openConfigModal() { document.getElementById('configModal').classList.remove('hidden'); }
+    function closeConfigModal() { document.getElementById('configModal').classList.add('hidden'); }
+    function updateAmountDisplay(val) { setTxt('amountDisplay', '\u20B9 ' + parseInt(val).toLocaleString('en-IN')); }
+
+    async function saveAndRecompute() {
+      state.context.amount = parseFloat(document.getElementById('contextAmountSlider').value) || 0;
+      state.context.unknown_caller = document.getElementById('contextUnknownCaller').checked;
+      state.context.geo_mismatch = document.getElementById('contextGeoMismatch').checked;
+      state.context.off_hours = document.getElementById('contextOffHours').checked;
+      closeConfigModal();
+      addFeedItem(`POST /crimson/recompute: ctx [amt: \u20B9${state.context.amount}]`);
+      if (!state.sessionId) { addFeedItem("ERROR: No active session to recompute."); return; }
+
+      const formData = new FormData();
+      formData.append('session_id', state.sessionId);
+      formData.append('amount', state.context.amount);
+      formData.append('unknown_caller', state.context.unknown_caller);
+      formData.append('geo_mismatch', state.context.geo_mismatch);
+      formData.append('off_hours', state.context.off_hours);
+
+      try {
+        const res = await fetch(`${API_URL}/crimson/recompute`, { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.chunk_series && data.chunk_series.length > 0) playChunkSeries(data.chunk_series);
+      } catch (err) { addFeedItem(`ERROR: Recompute failed - ${err.message}`); }
+    }
+
+    async function handleAudioUpload(event) {
+      const file = event.target.files[0]; if (!file) return;
+      await analyzeAudio(file); event.target.value = '';
+    }
+
+    async function analyzeAudio(file) {
+      const pre = document.getElementById('preCallState');
+      const active = document.getElementById('activeCallState');
+      pre.style.opacity = '0'; pre.style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        pre.classList.add('hidden'); active.classList.remove('hidden');
+        active.style.opacity = '0'; active.style.transform = 'scale(1.05)';
+        requestAnimationFrame(() => { active.style.opacity = '1'; active.style.transform = 'scale(1)'; });
+      }, 200);
+
+      state.status = "ACTIVE"; state.packetCount = 0; state.seconds = 0;
+      clearInterval(state.timerInterval); clearInterval(state.playbackInterval);
+      state.timerInterval = setInterval(() => {
+        state.seconds++;
+        setTxt('callDuration', `${String(Math.floor(state.seconds / 60)).padStart(2, '0')}:${String(state.seconds % 60).padStart(2, '0')}`);
+      }, 1000);
+      addFeedItem(`UPLOADING: ${file.name} to /crimson/analyze`);
+      startWaveform();
+
+      const startForm = new FormData(); startForm.append('profile', state.profile);
+      try {
+        const startRes = await fetch(`${API_URL}/crimson/session/start`, { method: 'POST', body: startForm });
+        const startData = await startRes.json();
+        state.sessionId = startData.session_id; addFeedItem(`SESSION INIT: ${state.sessionId}`);
+      } catch (e) { addFeedItem(`ERROR: Session start failed - ${e.message}`); endCall(); return; }
+
+      const analyzeForm = new FormData();
+      analyzeForm.append('session_id', state.sessionId); analyzeForm.append('audio', file);
+      analyzeForm.append('amount', state.context.amount); analyzeForm.append('unknown_caller', state.context.unknown_caller);
+      analyzeForm.append('geo_mismatch', state.context.geo_mismatch); analyzeForm.append('off_hours', state.context.off_hours);
+
+      try {
+        const res = await fetch(`${API_URL}/crimson/analyze`, { method: 'POST', body: analyzeForm });
+        const data = await res.json();
+        state.evidenceId = data.evidence_id || null; state.txHash = data.tx_hash || null; state.sha256 = data.sha256 || null;
+        blankHud(); startWaveform();
+        if (data.chunk_series && data.chunk_series.length > 0) playChunkSeries(data.chunk_series);
+      } catch (err) { addFeedItem(`ERROR: Analysis failed - ${err.message}`); endCall(); }
+    }
+
+    async function startLiveRecording() {
+      const startForm = new FormData(); startForm.append('profile', state.profile);
+      try {
+        const startRes = await fetch(`${API_URL}/crimson/session/start`, { method: 'POST', body: startForm });
+        const startData = await startRes.json();
+        state.sessionId = startData.session_id; addFeedItem(`SESSION INIT: ${state.sessionId}`);
+      } catch (e) { addFeedItem(`ERROR: Session start failed - ${e.message}`); return; }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+        state.mediaStream = stream;
+        
+        const pre = document.getElementById('preCallState'); const active = document.getElementById('activeCallState');
+        pre.style.opacity = '0'; pre.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          pre.classList.add('hidden'); active.classList.remove('hidden');
+          active.style.opacity = '1'; active.style.transform = 'scale(1)';
+        }, 200);
+        
+        state.status = "ACTIVE"; state.seconds = 0; clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+          state.seconds++;
+          setTxt('callDuration', `${String(Math.floor(state.seconds / 60)).padStart(2, '0')}:${String(state.seconds % 60).padStart(2, '0')}`);
+        }, 1000);
+        startWaveform();
+        
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const source = audioContext.createMediaStreamSource(stream);
+        const processor = audioContext.createScriptProcessor(4096, 1, 1);
+        state.audioContext = audioContext; state.audioProcessor = processor;
+        
+        const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProto}//${window.location.host}/crimson/ws/live/${state.sessionId}`;
+        state.ws = new WebSocket(wsUrl);
+        
+        state.ws.onopen = () => addFeedItem(`WS CONNECTED: Live streaming started`);
+        state.ws.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.risk !== undefined || msg.level) {
+            applyRiskUpdate(msg);
+          } else if (msg.type === 'finalize') {
+            state.txHash = msg.tx_hash; state.sha256 = msg.sha256; state.evidenceId = msg.evidence_id;
+            setTxt('txHashDisplay', shortHash(state.txHash, 10, 4));
+            setCls('txHashDisplay', "text-neutral-800 font-bold px-1.5 py-0.5 rounded bg-neutral-200/80");
+            setTxt('evidenceShortHash', shortHash(state.sha256, 6, 4));
+            setCls('evidenceShortHash', "text-orange-400/90 font-mono tracking-wider hover:text-orange-300 cursor-pointer");
+            setCls('evidenceStatusDot', "w-1.5 h-1.5 rounded-full bg-emerald-500");
+            addFeedItem(`STREAM FINALIZED: Evidence anchored`);
+          }
+        };
+        
+        processor.onaudioprocess = (e) => {
+          if (state.status !== "ACTIVE" || !state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+          const float32Data = e.inputBuffer.getChannelData(0);
+          const int16Data = new Int16Array(float32Data.length);
+          for (let i = 0; i < float32Data.length; i++) {
+            let s = Math.max(-1, Math.min(1, float32Data[i]));
+            int16Data[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+          }
+          state.ws.send(int16Data.buffer);
+        };
+        
+        source.connect(processor); processor.connect(audioContext.destination);
+      } catch (err) { addFeedItem(`ERROR: Mic access failed - ${err.message}`); endCall(); }
+    }
+
+    function playChunkSeries(chunks) {
+      clearInterval(state.playbackInterval); let idx = 0;
+      addFeedItem(`STREAM START: Processing ${chunks.length} chunks...`);
+      state.playbackInterval = setInterval(() => {
+        if (idx >= chunks.length) {
+          clearInterval(state.playbackInterval); state.playbackInterval = null;
+          stopWaveform(false); addFeedItem(`STREAM COMPLETE: Final verdict reached.`); return;
+        }
+        applyRiskUpdate(chunks[idx]); idx++;
+      }, 150);
+    }
+
+    function applyRiskUpdate(data) {
+      const sa = (data.s_audio === null || data.s_audio === undefined) ? null : data.s_audio;
+      const sp = (data.s_pros === null || data.s_pros === undefined) ? null : data.s_pros;
+      const sid = (data.s_id === null || data.s_id === undefined) ? null : data.s_id;
+      const risk = (data.risk === null || data.risk === undefined) ? 0 : data.risk;
+      const level = data.level || "GREEN";
+
+      state.packetCount = data.chunk_id || state.packetCount;
+      setTxt('chunkCounter', `${state.packetCount} PKTS`);
+      state.waveColor = level === 'RED' ? '#ef4444' : level === 'YELLOW' ? '#f59e0b' : '#ea580c';
+
+      if (sa === null) {
+        setTxt('l1_s_audio', '\u2014'); setTxt('l1_pattern', '\u2014'); setTxt('l1_noise', '\u2014'); setTxt('l1_conf', '\u2014');
+      } else {
+        setTxt('l1_s_audio', sa.toFixed(4)); setCls('l1_s_audio', "text-neutral-300 font-mono transition-colors duration-300");
+        if (sa < 0.40) {
+          setTxt('l1_pattern', ': Human-like'); setCls('l1_pattern', "text-neutral-200 font-medium transition-colors duration-300");
+          setTxt('l1_noise', ': Natural'); setCls('l1_noise', "text-neutral-200 font-medium transition-colors duration-300");
+          setTxt('l1_conf', `: ${Math.round((1 - sa) * 100)}%`); setCls('l1_conf', "text-orange-400 font-bold transition-all duration-300");
+        } else if (sa < 0.65) {
+          setTxt('l1_pattern', ': Uncertain'); setCls('l1_pattern', "text-amber-400 font-bold transition-colors");
+          setTxt('l1_noise', ': Mild artifacts'); setCls('l1_noise', "text-amber-300 font-medium transition-colors");
+          setTxt('l1_conf', `: ${Math.round((1 - sa) * 100)}%`); setCls('l1_conf', "text-amber-400 font-bold");
+        } else {
+          setTxt('l1_pattern', ': Synthetic / Cloned'); setCls('l1_pattern', "text-red-400 font-bold transition-colors");
+          setTxt('l1_noise', ': Phase Inversion Anomaly'); setCls('l1_noise', "text-red-300 font-medium transition-colors");
+          setTxt('l1_conf', `: ${Math.round(sa * 100)}%`); setCls('l1_conf', "text-red-400 font-bold");
+        }
+      }
+
+      if (sp === null) { setTxt('l1_rhythm', '\u2014'); } 
+      else if (sp < 0.40) { setTxt('l1_rhythm', ': Normal'); setCls('l1_rhythm', "text-neutral-200 font-medium transition-colors duration-300"); } 
+      else if (sp < 0.65) { setTxt('l1_rhythm', ': Slight drift'); setCls('l1_rhythm', "text-amber-300 font-medium transition-colors"); } 
+      else { setTxt('l1_rhythm', ': Monotone / Robotic'); setCls('l1_rhythm', "text-red-300 font-medium transition-colors"); }
+
+      if (sp === null) {
+        setTxt('l2_s_pros', '\u2014'); setTxt('l2_model', '\u2014'); setTxt('l2_prosody', '\u2014'); setTxt('l2_latency', '\u2014'); setTxt('l2_conf', '\u2014');
+      } else {
+        setTxt('l2_s_pros', sp.toFixed(4)); setCls('l2_s_pros', "text-neutral-300 font-mono transition-colors duration-300");
+        if (sp < 0.40) {
+          setTxt('l2_model', ': Not Matched'); setCls('l2_model', "text-neutral-200 font-medium transition-colors duration-300");
+          setTxt('l2_prosody', ': Natural'); setCls('l2_prosody', "text-neutral-200 font-medium transition-colors duration-300");
+          setTxt('l2_latency', ': Human Range'); setCls('l2_latency', "text-neutral-200 font-medium transition-colors duration-300");
+          setTxt('l2_conf', `: ${Math.round((1 - sp) * 100)}%`); setCls('l2_conf', "text-orange-400 font-bold transition-all duration-300");
+        } else if (sp < 0.65) {
+          setTxt('l2_model', ': Partial match'); setCls('l2_model', "text-amber-400 font-bold transition-colors");
+          setTxt('l2_prosody', ': Irregular cadence'); setCls('l2_prosody', "text-amber-300 font-medium transition-colors");
+          setTxt('l2_latency', ': Elevated'); setCls('l2_latency', "text-amber-400 font-medium");
+          setTxt('l2_conf', `: ${Math.round((1 - sp) * 100)}%`); setCls('l2_conf', "text-amber-400 font-bold");
+        } else {
+          setTxt('l2_model', ': Known TTS signature'); setCls('l2_model', "text-red-400 font-bold transition-colors");
+          setTxt('l2_prosody', ': Monotone Robot Vocoder'); setCls('l2_prosody', "text-red-300 font-medium transition-colors");
+          setTxt('l2_latency', ': Buffer Lag'); setCls('l2_latency', "text-red-400 font-medium");
+          setTxt('l2_conf', `: ${Math.round(sp * 100)}%`); setCls('l2_conf', "text-red-400 font-bold");
+        }
+      }
+
+      if (level === 'RED') {
+        setTxt('l3_status', ': AI Cloned Voice'); setCls('l3_status', "text-red-500 font-bold transition-colors animate-pulse");
+        setTxt('l3_risk', `: Critical (${risk.toFixed(2)})`); setCls('l3_risk', "text-red-400 font-bold");
+        setTxt('l3_proceed', ': BLOCK RECOMMENDED'); setCls('l3_proceed', "text-red-400 font-bold");
+      } else if (level === 'YELLOW') {
+        setTxt('l3_status', ': Uncertain'); setCls('l3_status', "text-amber-400 font-bold transition-colors");
+        setTxt('l3_risk', `: Elevated (${risk.toFixed(2)})`); setCls('l3_risk', "text-amber-400 font-bold");
+        setTxt('l3_proceed', ': Caution'); setCls('l3_proceed', "text-amber-400 font-bold");
+      } else {
+        setTxt('l3_status', ': Human'); setCls('l3_status', "text-emerald-400 font-bold transition-colors");
+        setTxt('l3_risk', `: Low (${risk.toFixed(2)})`); setCls('l3_risk', "text-neutral-200 font-medium");
+        setTxt('l3_proceed', ': Yes'); setCls('l3_proceed', "text-emerald-400 font-medium");
+      }
+
+      if (sid === null) { setTxt('l3_voiceprint', '\u2014'); setCls('l3_voiceprint', NEUTRAL_SM); } 
+      else if (sid >= 0.5) { setTxt('l3_voiceprint', `Matched (${sid.toFixed(2)})`); setCls('l3_voiceprint', "text-neutral-300"); } 
+      else { setTxt('l3_voiceprint', `Mismatch (${sid.toFixed(2)})`); setCls('l3_voiceprint', "text-red-400"); }
+
+      updatePhonePill(level);
+      const banner = document.getElementById('challengeAlertBanner');
+      if (data.actions && (data.actions.includes("challenge") || data.actions.includes("banner") || data.actions.includes("step_up_auth"))) {
+        banner.classList.remove('hidden'); setTxt('challengeNonceVal', String(Math.floor(10000 + Math.random() * 90000)));
+      } else { banner.classList.add('hidden'); }
+
+      if (state.profile === "HIGH_VALUE_TRANSFER" && level === "RED") {
+        addFeedItem(` AUTO-BLOCK EXECUTED: High Value Transfer profile, level RED`);
+        setTxt('callButtonLabel', "TRANSACTION TERMINATED");
+        setCls('endCallButton', "tactile-btn w-16 h-16 rounded-full bg-neutral-900 text-red-500 flex items-center justify-center shadow-xl border-2 border-red-500 animate-pulse");
+      }
+    }
+
+    function updatePhonePill(level) {
+      if (level === 'RED') {
+        setCls('pillGreen', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setCls('pillYellow', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setCls('pillRed', "w-2.5 h-2.5 rounded-full bg-red-600 animate-ping shadow-[0_0_8px_#ef4444]");
+        setTxt('riskVerdictText', "AI Cloned Detected"); setCls('riskVerdictText', "text-xs font-bold text-red-700");
+        setCls('riskPill', "mt-3 flex items-center space-x-2 bg-red-50/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-red-300 shadow-sm transition-all");
+        setCls('avatarHalo', "absolute w-24 h-24 rounded-full bg-red-500/30 beacon-ring-fast pointer-events-none");
+        setCls('avatarHalo2', "absolute w-28 h-28 rounded-full bg-red-500/20 beacon-ring-fast pointer-events-none");
+      } else if (level === 'YELLOW') {
+        setCls('pillGreen', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setCls('pillYellow', "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shadow-[0_0_6px_#f59e0b]");
+        setCls('pillRed', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setTxt('riskVerdictText', "Uncertain"); setCls('riskVerdictText', "text-xs font-bold text-amber-700");
+        setCls('riskPill', "mt-3 flex items-center space-x-2 bg-amber-50/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-amber-300 shadow-sm transition-all");
+        setCls('avatarHalo', "absolute w-24 h-24 rounded-full bg-amber-500/20 beacon-ring pointer-events-none");
+        setCls('avatarHalo2', "absolute w-28 h-28 rounded-full bg-amber-500/10 beacon-ring pointer-events-none");
+      } else {
+        setCls('pillGreen', "w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981] animate-pulse");
+        setCls('pillYellow', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setCls('pillRed', "w-2.5 h-2.5 rounded-full bg-transparent border border-neutral-300");
+        setTxt('riskVerdictText', "Likely Human"); setCls('riskVerdictText', "text-xs font-semibold text-neutral-800");
+        setCls('riskPill', "mt-3 flex items-center space-x-2 bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-neutral-300 shadow-sm transition-all");
+        setCls('avatarHalo', "absolute w-24 h-24 rounded-full bg-emerald-500/20 beacon-ring pointer-events-none");
+        setCls('avatarHalo2', "absolute w-28 h-28 rounded-full bg-emerald-500/10 beacon-ring pointer-events-none");
+      }
+    }
+
+    function addFeedItem(text) {
+      const feed = document.getElementById('chunkFeed'); const item = document.createElement('div');
+      item.className = "truncate hover:text-neutral-200 transition-colors py-0.5 border-l-2 border-orange-500/40 pl-1.5";
+      item.innerText = `[${new Date().toLocaleTimeString().slice(3,8)}] ${text}`;
+      feed.insertBefore(item, feed.firstChild);
+    }
+
+    function toggleMute() {
+      state.isMuted = !state.isMuted; const btn = document.getElementById('muteBtn'); const lbl = document.getElementById('muteLabel');
+      if (state.isMuted) {
+        btn.classList.add('bg-red-600'); btn.classList.remove('bg-[#18191B]');
+        lbl.innerText = "Muted"; lbl.className = "text-[11px] font-bold text-red-600 mt-1.5";
+        addFeedItem(`CALL ACTION: Uplink audio muted`);
+      } else {
+        btn.classList.remove('bg-red-600'); btn.classList.add('bg-[#18191B]');
+        lbl.innerText = "Mute"; lbl.className = "text-[11px] font-medium text-neutral-700 mt-1.5";
+        addFeedItem(`CALL ACTION: Uplink audio active`);
+      }
+    }
+
+    function sendQuickChallenge() {
+      const nonce = Math.floor(10000 + Math.random() * 90000);
+      setTxt('challengeNonceVal', String(nonce));
+      document.getElementById('challengeAlertBanner').classList.remove('hidden');
+      addFeedItem(`STEP-UP NONCE DISPATCHED: "${nonce}"`);
+    }
+
+    async function simulateTamper() {
+      const banner = document.getElementById('tamperBanner');
+      if (!state.sessionId) { addFeedItem("ERROR: No active session to tamper."); return; }
+      addFeedItem(`POST /crimson/sessions/${state.sessionId}/tamper`);
+      try {
+        const res = await fetch(`${API_URL}/crimson/sessions/${state.sessionId}/tamper`, { method: 'POST' });
+        const data = await res.json();
+        banner.classList.remove('pointer-events-none', '-translate-y-16', 'opacity-0');
+        banner.classList.add('translate-y-0', 'opacity-100');
+        setTxt('txHashDisplay', "TAMPER MISMATCH"); setCls('txHashDisplay', "text-white font-bold px-1.5 py-0.5 rounded bg-red-600 animate-pulse");
+        setCls('evidenceStatusDot', "w-1.5 h-1.5 rounded-full bg-red-500 animate-ping");
+        addFeedItem(`🚨 SECURITY ALERT: ${data.message || 'Evidence tampered'}`);
+        setTimeout(() => { dismissTamperBanner(); }, 5500);
+      } catch (err) { addFeedItem(`ERROR: Tamper failed - ${err.message}`); }
+    }
+
+    function dismissTamperBanner() {
+      const banner = document.getElementById('tamperBanner');
+      banner.classList.add('-translate-y-16', 'opacity-0', 'pointer-events-none');
+      banner.classList.remove('translate-y-0', 'opacity-100');
+      setTxt('txHashDisplay', state.txHash ? shortHash(state.txHash, 10, 4) : '\u2014');
+      setCls('txHashDisplay', "text-neutral-800 font-bold px-1.5 py-0.5 rounded bg-neutral-200/80");
+      setCls('evidenceStatusDot', state.sha256 ? "w-1.5 h-1.5 rounded-full bg-emerald-500" : "w-1.5 h-1.5 rounded-full bg-neutral-600");
+    }
+
+    function endCall() {
+      clearInterval(state.timerInterval); clearInterval(state.playbackInterval); state.playbackInterval = null;
+      
+      if (state.mediaStream) { state.mediaStream.getTracks().forEach(track => track.stop()); state.mediaStream = null; }
+      if (state.audioProcessor) { state.audioProcessor.disconnect(); state.audioProcessor = null; }
+      if (state.audioContext) { state.audioContext.close(); state.audioContext = null; }
+      if (state.ws) {
+        if (state.ws.readyState === WebSocket.OPEN) { state.ws.send(JSON.stringify({type: "stop"})); state.ws.close(); }
+        state.ws = null;
+      }
+
+      addFeedItem(`CALL SESSION ENDED.`);
+      const active = document.getElementById('activeCallState'); const pre = document.getElementById('preCallState');
+      active.style.opacity = '0'; active.style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        active.classList.add('hidden'); pre.classList.remove('hidden');
+        pre.style.opacity = '0'; pre.style.transform = 'scale(1.05)';
+        requestAnimationFrame(() => { pre.style.opacity = '1'; pre.style.transform = 'scale(1)'; });
+      }, 200);
+
+      state.status = "IDLE"; blankHud();
+      setTxt('callButtonLabel', "End Call / New Stream");
+      setCls('endCallButton', "tactile-btn w-16 h-16 rounded-full bg-[#F05537] hover:bg-[#E04629] text-white flex items-center justify-center shadow-xl transition-all");
+    }
+
+    function resetFlow(isNewSession) {
+      clearInterval(state.timerInterval); clearInterval(state.playbackInterval); state.playbackInterval = null;
+      endCall(); if (isNewSession) addFeedItem(`NEW SESSION INITIALIZED.`);
+    }
+
+    function copyHash() {
+      if (state.sha256) { navigator.clipboard?.writeText(state.sha256); addFeedItem(`COPIED: SHA-256 evidence bundle to clipboard`); }
+    }
+
+    function toggleInfoModal() {
+      alert("Crimson Multi-Layer Defense:\n\n• L1: AST catches vocoder & synthesis artifacts\n• L2: Prosody engine detects monotone latency spikes\n• L3: ECAPA-TDNN checks voiceprint identity vectors.");
+    }
+
+    setTxt('backendStatus', 'NODE: ' + window.location.host); blankHud();
+</script>
+</body>
+</html>

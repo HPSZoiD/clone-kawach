@@ -1,0 +1,7 @@
+phase1_gate:
+  subsample: {size: 10000, seed: 42, stratified: true}   # D2: fixed-seed eval subsample
+  eer_target: 0.10          # H4 gate (clean only)
+  separation_target: 0.70   # mean p_synth(clone chunks) - mean p_synth(real chunks)
+  probe: {size: 200, seed: 7}
+  scoring: {device: cuda, dtype: fp32, batch: 1}
+  stress: {recipe: stress_v1, role: report-only}         # AD-1: never a gate

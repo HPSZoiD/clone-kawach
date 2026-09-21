@@ -1,0 +1,7 @@
+# AD-1 / errata v1.2. narrowband_v1 MANDATORY in any fine-tune run (both classes).
+# Recipe single-source: training/eval/stress.py::narrowband_v1
+augmentation:
+  narrowband_v1: {enabled: true, p: 0.5}
+  codec_g711: {enabled: false, note: "covered by narrowband_v1 mulaw stage"}
+  musan_noise: {enabled: false, note: "fallback fine-tune only, ~11 GB"}
+  reverb: {enabled: false, note: "fallback fine-tune only"}

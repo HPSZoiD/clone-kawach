@@ -1,0 +1,20 @@
+{
+  "feature_names": [
+    "f0_mean",
+    "f0_std",
+    "f0_p95",
+    "voiced_fraction",
+    "energy_mean",
+    "energy_std",
+    "pauses_per_sec",
+    "mean_pause_ms",
+    "syllables_per_sec",
+    "jitter",
+    "shimmer",
+    "hnr"
+  ],
+  "n_features": 12,
+  "val_accuracy": 0.9391304347826087,
+  "dev_accuracy": 0.96,
+  "n_train_samples": 1150
+}

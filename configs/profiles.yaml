@@ -1,0 +1,19 @@
+profiles:
+  GENERAL_CALL:
+    weights: {audio: 0.10, prosody: 0.60, identity: 0.0, context: 0.30}
+    yellow: 0.47
+    red: 0.62
+    yellow_streak: 2
+    red_streak: 3
+    forgive_streak: 3
+    forgive_red: 5
+    auto_block: false
+  HIGH_VALUE_TRANSFER:
+    weights: {audio: 0.10, prosody: 0.60, identity: 0.0, context: 0.30}
+    yellow: 0.47
+    red: 0.62
+    yellow_streak: 2
+    red_streak: 3
+    forgive_streak: 3
+    forgive_red: 5
+    auto_block: true

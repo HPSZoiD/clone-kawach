@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidence Verification - SIH26104</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center">
+    <div class="bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-md">
+        <h1 class="text-2xl font-bold mb-6 text-center text-green-400">Evidence Verification</h1>
+        
+        <div class="mb-4">
+            <label for="evidenceId" class="block text-sm font-medium mb-2">Evidence ID</label>
+            <input type="text" id="evidenceId" class="w-full p-2 rounded bg-gray-700 border border-gray-600 text-white" placeholder="Enter Evidence ID">
+        </div>
+        
+        <button onclick="verifyEvidence()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded mb-4">
+            Verify Evidence
+        </button>
+        
+        <div id="result" class="hidden">
+            <div class="bg-gray-700 p-4 rounded mb-4">
+                <p class="text-sm mb-2"><span class="font-bold">Status:</span> <span id="matchStatus" class="font-mono"></span></p>
+                <p class="text-sm mb-2"><span class="font-bold">Computed Hash:</span> <span id="computedHash" class="font-mono break-all"></span></p>
+                <p class="text-sm mb-2"><span class="font-bold">Stored Hash:</span> <span id="storedHash" class="font-mono break-all"></span></p>
+                <p class="text-sm mb-2"><span class="font-bold">Chain Match:</span> <span id="chainMatch" class="font-mono"></span></p>
+                <p class="text-sm mb-2"><span class="font-bold">Transaction Hash:</span> <span id="txHash" class="font-mono break-all"></span></p>
+                <a id="explorerLink" href="#" target="_blank" class="text-blue-400 hover:underline text-sm">View on Polygon Amoy Explorer</a>
+            </div>
+        </div>
+        
+        <div class="text-center">
+            <a href="/" class="text-gray-400 hover:text-white text-sm">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        async function verifyEvidence() {
+            const evidenceId = document.getElementById('evidenceId').value;
+            if (!evidenceId) {
+                alert('Please enter an Evidence ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/v1/evidence/${evidenceId}/verify`);
+                const data = await response.json();
+                
+                document.getElementById('result').classList.remove('hidden');
+                
+                const matchStatus = document.getElementById('matchStatus');
+                matchStatus.textContent = data.match ? 'MATCH' : 'MISMATCH';
+                matchStatus.className = data.match ? 'font-mono text-green-400' : 'font-mono text-red-400';
+                
+                document.getElementById('computedHash').textContent = data.computed_hash || 'N/A';
+                document.getElementById('storedHash').textContent = data.stored_hash || 'N/A';
+                
+                const chainMatch = document.getElementById('chainMatch');
+                chainMatch.textContent = data.chain_match ? 'YES' : 'NO';
+                chainMatch.className = data.chain_match ? 'font-mono text-green-400' : 'font-mono text-red-400';
+                
+                document.getElementById('txHash').textContent = data.tx_hash || 'N/A';
+                
+                const explorerLink = document.getElementById('explorerLink');
+                if (data.tx_hash && data.tx_hash.startsWith('0x')) {
+                    explorerLink.href = `https://amoy.polygonscan.com/tx/${data.tx_hash}`;
+                    explorerLink.classList.remove('hidden');
+                } else {
+                    explorerLink.classList.add('hidden');
+                }
+            } catch (error) {
+                alert('Error verifying evidence: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
